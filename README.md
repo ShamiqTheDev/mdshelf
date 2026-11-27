@@ -7,9 +7,7 @@
 
 View your AI planning docs and project docs as one browsable shelf. One command, nothing uploaded.
 
-![mdshelf UI overview (dark)](docs/images/ui-overview-dark.png)
-
-<!-- TODO: replace or accompany with a short demo GIF of browsing, filtering, and opening a doc -->
+![mdshelf demo: browsing a project's Markdown, Mermaid diagrams, sidebar filter and highlights](docs/images/mdshelf-demo.gif)
 
 ## Why mdshelf
 
@@ -72,6 +70,37 @@ Opens http://127.0.0.1:8780/ (binds to localhost only). Python 3.9 or newer.
 - Only `.md` files under the folder you pass are listed; those docs plus common image types they link to are served on `127.0.0.1`
 
 Python standard library only. The Markdown renderer, Mermaid and fonts ship inside the package so it works offline. Nothing is uploaded anywhere.
+
+## Screenshots
+
+**Your whole project's Markdown as one shelf**
+
+![Your whole project's Markdown as one shelf](docs/images/ui-overview-dark.png)
+
+**Agent instructions (CLAUDE.md) in the same shelf as your docs**
+
+![Agent instructions (CLAUDE.md) in the same shelf as your docs](docs/images/ui-claude-md-dark.png)
+
+**Specs with tables and Mermaid diagrams rendered**
+
+![Specs with tables and Mermaid diagrams rendered](docs/images/ui-spec-mermaid-dark.png)
+
+**Highlight and comment on a plan while you review it**
+
+![Highlight and comment on a plan while you review it](docs/images/ui-plan-review-dark.png)
+
+<details>
+<summary>More screenshots</summary>
+
+**Share a passage to Slack, Teams, WhatsApp, email or copy as Markdown**
+
+![Share a passage to Slack, Teams, WhatsApp, email or copy as Markdown](docs/images/ui-share-popover-dark.png)
+
+**Light theme**
+
+![Light theme](docs/images/ui-overview-light.png)
+
+</details>
 
 ## Keyboard shortcuts
 
