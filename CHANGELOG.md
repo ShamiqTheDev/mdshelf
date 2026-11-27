@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+Point README images and file links at absolute GitHub URLs so the demo GIF and screenshots render on
+PyPI as well as on GitHub. No runtime behaviour changes.
+
 ## 0.1.1
 
 Docs and repo polish: README badges, pitch, why/features/shortcuts sections, demo image, CONTRIBUTING,

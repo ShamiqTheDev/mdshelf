@@ -2,12 +2,12 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/mdshelf.svg)](https://pypi.org/project/mdshelf/)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://pypi.org/project/mdshelf/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/ShamiqTheDev/mdshelf/blob/main/LICENSE)
 [![CI](https://github.com/ShamiqTheDev/mdshelf/actions/workflows/ci.yml/badge.svg)](https://github.com/ShamiqTheDev/mdshelf/actions/workflows/ci.yml)
 
 View your AI planning docs and project docs as one browsable shelf. One command, nothing uploaded.
 
-![mdshelf demo: browsing a project's Markdown, Mermaid diagrams, sidebar filter and highlights](docs/images/mdshelf-demo.gif)
+![mdshelf demo: browsing a project's Markdown, Mermaid diagrams, sidebar filter and highlights](https://raw.githubusercontent.com/ShamiqTheDev/mdshelf/main/docs/images/mdshelf-demo.gif)
 
 ## Why mdshelf
 
@@ -75,30 +75,30 @@ Python standard library only. The Markdown renderer, Mermaid and fonts ship insi
 
 **Your whole project's Markdown as one shelf**
 
-![Your whole project's Markdown as one shelf](docs/images/ui-overview-dark.png)
+![Your whole project's Markdown as one shelf](https://raw.githubusercontent.com/ShamiqTheDev/mdshelf/main/docs/images/ui-overview-dark.png)
 
 **Agent instructions (CLAUDE.md) in the same shelf as your docs**
 
-![Agent instructions (CLAUDE.md) in the same shelf as your docs](docs/images/ui-claude-md-dark.png)
+![Agent instructions (CLAUDE.md) in the same shelf as your docs](https://raw.githubusercontent.com/ShamiqTheDev/mdshelf/main/docs/images/ui-claude-md-dark.png)
 
 **Specs with tables and Mermaid diagrams rendered**
 
-![Specs with tables and Mermaid diagrams rendered](docs/images/ui-spec-mermaid-dark.png)
+![Specs with tables and Mermaid diagrams rendered](https://raw.githubusercontent.com/ShamiqTheDev/mdshelf/main/docs/images/ui-spec-mermaid-dark.png)
 
 **Highlight and comment on a plan while you review it**
 
-![Highlight and comment on a plan while you review it](docs/images/ui-plan-review-dark.png)
+![Highlight and comment on a plan while you review it](https://raw.githubusercontent.com/ShamiqTheDev/mdshelf/main/docs/images/ui-plan-review-dark.png)
 
 <details>
 <summary>More screenshots</summary>
 
 **Share a passage to Slack, Teams, WhatsApp, email or copy as Markdown**
 
-![Share a passage to Slack, Teams, WhatsApp, email or copy as Markdown](docs/images/ui-share-popover-dark.png)
+![Share a passage to Slack, Teams, WhatsApp, email or copy as Markdown](https://raw.githubusercontent.com/ShamiqTheDev/mdshelf/main/docs/images/ui-share-popover-dark.png)
 
 **Light theme**
 
-![Light theme](docs/images/ui-overview-light.png)
+![Light theme](https://raw.githubusercontent.com/ShamiqTheDev/mdshelf/main/docs/images/ui-overview-light.png)
 
 </details>
 
@@ -147,11 +147,11 @@ archived files out of commits (git will show them as deleted). Use `--read-only`
 
 ## Develop
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests, and how to open issues or pull requests.
+See [CONTRIBUTING.md](https://github.com/ShamiqTheDev/mdshelf/blob/main/CONTRIBUTING.md) for setup, tests, and how to open issues or pull requests.
 
 The viewer is one HTML file, `src/mdshelf/static/index.html`, with no build step. Bundled third-party
-files and licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+files and licences are listed in [THIRD_PARTY_NOTICES.md](https://github.com/ShamiqTheDev/mdshelf/blob/main/THIRD_PARTY_NOTICES.md).
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Bundled fonts are under the SIL Open Font License 1.1; see `licenses/`.
+MIT, see [LICENSE](https://github.com/ShamiqTheDev/mdshelf/blob/main/LICENSE). Bundled fonts are under the SIL Open Font License 1.1; see [`licenses/`](https://github.com/ShamiqTheDev/mdshelf/tree/main/licenses).
