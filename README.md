@@ -67,7 +67,7 @@ archived files out of commits (git will show them as deleted). Use `--read-only`
 ## Develop
 
 ```bash
-git clone <repo-url> && cd mdshelf
+git clone https://github.com/ShamiqTheDev/mdshelf && cd mdshelf
 python -m venv .venv && . .venv/bin/activate
 pip install -e .
 python -m unittest discover -s tests -v
