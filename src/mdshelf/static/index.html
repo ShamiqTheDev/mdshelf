@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mdshelf</title>
+<script>window.MDSHELF = __MDSHELF_CONFIG__;</script>
+<style>
+  @font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap; src: url("/vendor/inter-latin-wght-normal.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap; src: url("/vendor/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); }
+  /* Palette: cool neutrals with a blue accent. Light by default, dark via prefers-color-scheme or the toggle. */
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --panel: #eef1f6;       /* sidebar */
+    --panel-2: #e3e8f0;     /* hover, quotes */
+    --head: #e6ebf4;       /* table headers */
+    --line: #e1e6ee;
+    --edge: #cdd5e1;
+    --text: #1b2230;
+    --muted: #5a6578;
+    --accent: #2b5fd9;      /* links, markers */
+    --rule: #2b5fd9;        /* h1 underline, active marker */
+    --code-bg: #edf0f6;
+    --hl: #e6eefc;
+    --danger: #c0352b;
+    --sb-w: 288px;
+    --content-w: 960px;
+    --fs: 15px;
+    --gap: 32px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0e131a; --surface: #141a23; --panel: #111720; --panel-2: #1b2331;
+      --head: #1d2635; --line: #232c3a; --edge: #334155; --text: #e3e8f0; --muted: #93a0b5; --accent: #6ea8ff;
+      --rule: #6ea8ff; --code-bg: #1a222e; --hl: #1c2b46; --danger: #ff7a70; }
+  }
+  :root[data-theme="dark"] { --bg: #0e131a; --surface: #141a23; --panel: #111720; --panel-2: #1b2331;
+      --head: #1d2635; --line: #232c3a; --edge: #334155; --text: #e3e8f0; --muted: #93a0b5; --accent: #6ea8ff;
+      --rule: #6ea8ff; --code-bg: #1a222e; --hl: #1c2b46; --danger: #ff7a70; }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: var(--fs)/1.7 "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums;
+    font-feature-settings: "cv11", "ss03"; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  button, input { font: inherit; color: inherit; }
+  button {
+    background: var(--surface); border: 1px solid var(--edge); border-radius: 0; padding: 4px 10px;
+    cursor: pointer; line-height: 1.3;
+  }
+  button:hover { background: var(--panel); }
+  button[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* ---- shell ---- */
+  #app { display: grid; grid-template-columns: var(--sb-w) minmax(0, 1fr); min-height: 100vh; }
+  body.sb-collapsed #app { grid-template-columns: 0 minmax(0, 1fr); }
+  body.resizing { user-select: none; cursor: col-resize; }
+
+  nav#sidebar {
+    position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--panel);
+    border-right: 1px solid var(--edge); display: flex; flex-direction: column; min-width: 0; position: sticky;
+  }
+  body.sb-collapsed nav#sidebar { visibility: hidden; border-right: 0; }
+  .sb-head { padding: 14px 14px 10px; border-bottom: 1px solid var(--edge); }
+  .sb-title { font-weight: 800; font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; }
+  .sb-title::before { content: ""; }
+  #filter { width: 100%; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 0; background: var(--surface); }
+  .sb-tools { display: flex; gap: 6px; margin-top: 8px; }
+  .sb-tools button { flex: 1; font-size: 12px; padding: 2px 6px; }
+  #files { overflow-y: auto; flex: 1; padding: 8px 8px 24px; }
+  .grp { margin-bottom: 2px; }
+  .grp > summary {
+    list-style: none; cursor: pointer; padding: 5px 8px; font-size: 11px; font-weight: 700;
+    letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); display: flex; gap: 6px; align-items: center;
+  }
+  .grp > summary::-webkit-details-marker { display: none; }
+  .grp > summary::before { content: "+"; width: 10px; font-weight: 700; }
+  .grp[open] > summary::before { content: "\2212"; }
+  .grp > summary:hover { color: var(--text); }
+  .grp > summary .n { margin-left: auto; font-weight: 400; letter-spacing: 0; }
+  #files a {
+    display: block; padding: 3px 8px 3px 24px; color: var(--text); text-decoration: none;
+    overflow-wrap: anywhere; border-left: 3px solid transparent; font-size: 14px;
+  }
+  #files a:hover { background: var(--panel-2); }
+  #files a.active { background: var(--surface); border-left-color: var(--rule); font-weight: 600; }
+  #resizer { position: absolute; top: 0; right: -3px; width: 6px; height: 100%; cursor: col-resize; z-index: 5; }
+  #resizer:hover, body.resizing #resizer { background: var(--rule); opacity: .6; }
+  body.sb-collapsed #resizer { display: none; }
+
+  /* ---- top bar ---- */
+  header.bar {
+    position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--edge);
+    display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 48px; flex-wrap: wrap;
+  }
+  .crumb { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 200px; min-width: 0; }
+  .ctl { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .seg { display: inline-flex; }
+  .seg button { border-left-width: 0; }
+  .seg button:first-child { border-left-width: 1px; }
+  #width-range { width: 120px; accent-color: var(--text); }
+  #width-val { min-width: 48px; text-align: right; font-size: 12px; }
+  .grow { flex: 1; }
+
+  /* ---- content ---- */
+  .page { display: flex; justify-content: center; align-items: flex-start; gap: var(--gap); padding: 24px 32px 96px; }
+  article#doc { width: min(100%, var(--content-w)); min-width: 0; flex: 0 1 auto; }
+  body.w-full article#doc { width: 100%; flex: 1 1 auto; }
+  aside#toc {
+    position: sticky; top: 72px; flex: 0 0 220px; max-height: calc(100vh - 96px); overflow-y: auto;
+    font-size: 13px; border-left: 1px solid var(--edge); padding-left: 12px;
+  }
+  body.toc-off aside#toc { display: none; }
+  aside#toc h2 { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; border: 0; padding: 0; }
+  aside#toc a { display: block; padding: 2px 0; color: var(--muted); text-decoration: none; line-height: 1.35; margin-bottom: 3px; }
+  aside#toc a:hover { color: var(--text); }
+  aside#toc a.on { color: var(--text); font-weight: 600; }
+  aside#toc a.l3 { padding-left: 12px; } aside#toc a.l4 { padding-left: 24px; }
+
+  article p, article li { max-width: 78ch; }
+  body.w-full article p, body.w-full article li { max-width: none; }
+  article a { color: var(--accent); }
+  article h1, article h2, article h3, article h4 { line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; position: relative; }
+  article h1 { font-size: 1.9em; margin: .2em 0 .7em; padding-bottom: .3em; border-bottom: 3px solid var(--rule); }
+  article h2 { font-size: 1.4em; margin: 1.8em 0 .6em; padding-bottom: .25em; border-bottom: 1px solid var(--edge); }
+  article h3 { font-size: 1.15em; margin: 1.5em 0 .4em; }
+  article h4 { font-size: 1em; margin: 1.2em 0 .3em; }
+  article .anchor { position: absolute; left: -1.1em; width: 1em; color: var(--muted); text-decoration: none; opacity: 0; font-weight: 400; }
+  article :is(h1,h2,h3,h4):hover .anchor { opacity: 1; }
+  article code { background: var(--code-bg); padding: 1px 5px; border-radius: 0; font: 87% "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+  article pre { line-height: 1.55; background: var(--code-bg); padding: 12px 14px; border-radius: 0; overflow-x: auto; position: relative; border: 1px solid var(--line); }
+  article pre code { background: none; padding: 0; }
+  article pre.mermaid { background: var(--surface); text-align: center; }
+  .copy { position: absolute; top: 6px; right: 6px; font-size: 11px; padding: 1px 8px; opacity: 0; }
+  article pre:hover .copy, .copy:focus-visible { opacity: 1; }
+  .table-wrap { overflow-x: auto; margin: 1em 0; }
+  article table { border-collapse: collapse; min-width: 100%; background: var(--surface); }
+  article th, article td { border: 1px solid var(--line); padding: 6px 12px; text-align: left; vertical-align: top; }
+  article th { background: var(--head); font-weight: 700; }
+  article tbody tr:hover td { background: var(--hl); }
+  article blockquote { margin: 1em 0; padding: 4px 16px; color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); }
+  article blockquote > :first-child { margin-top: 0; } article blockquote > :last-child { margin-bottom: 0; }
+  article img { max-width: 100%; }
+  article hr { border: 0; border-top: 1px solid var(--edge); margin: 2em 0; }
+  article li { margin: .15em 0; }
+  article li input[type=checkbox] { margin-right: 6px; }
+  .empty { color: var(--muted); }
+  mark.hit { background: var(--hl); color: inherit; }
+  /* Highlights: translucent so they work on light and dark. */
+  mark.hl { color: inherit; cursor: pointer; padding: 1px 0; transition: box-shadow .2s; }
+  mark.hl[data-c="y"] { background: rgba(255, 196, 0, .42); }
+  mark.hl[data-c="g"] { background: rgba(60, 190, 100, .38); }
+  mark.hl[data-c="b"] { background: rgba(70, 140, 255, .36); }
+  mark.hl[data-c="p"] { background: rgba(255, 90, 150, .34); }
+  mark.hl.flash { box-shadow: 0 0 0 3px var(--accent); }
+  #hltool { position: fixed; z-index: 40; display: none; align-items: center; gap: 4px; padding: 5px; background: var(--surface); border: 1px solid var(--edge); }
+  #hltool button { padding: 2px 8px; font-size: 12px; }
+  #hltool .sw { width: 22px; height: 22px; padding: 0; border: 1px solid var(--edge); }
+  #hltool .sw[data-c="y"] { background: rgba(255, 196, 0, .7); } #hltool .sw[data-c="g"] { background: rgba(60, 190, 100, .65); }
+  #hltool .sw[data-c="b"] { background: rgba(70, 140, 255, .62); } #hltool .sw[data-c="p"] { background: rgba(255, 90, 150, .6); }
+  #hltool .sw.cur { outline: 2px solid var(--text); outline-offset: 1px; }
+  #hltool .sep { width: 1px; align-self: stretch; background: var(--edge); margin: 0 2px; }
+  #hltool.share { flex-direction: column; align-items: stretch; width: 300px; gap: 8px; padding: 10px; }
+  #hltool .sh-prev { font-size: 12px; color: var(--muted); max-height: 5.2em; overflow: hidden; border-left: 3px solid var(--edge); padding-left: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #hltool .sh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #hltool .sh-grid button { text-align: left; }
+  #hltool .sh-foot { display: flex; justify-content: space-between; }
+  #hltool .sh-foot button { border: 0; background: none; color: var(--muted); padding: 0; font-size: 12px; text-decoration: underline; }
+  #hltool .sh-none { font-size: 12px; color: var(--muted); }
+  #share-settings label { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; color: var(--text); }
+  #share-settings label small { display: block; color: var(--muted); }
+  /* Comments */
+  #rail { flex: 0 0 300px; align-self: stretch; display: none; }
+  body.rail-on #rail { display: block; }
+  #rail-in { position: relative; }
+  mark.cm { background: rgba(70, 140, 255, .16); border-bottom: 2px solid var(--accent); cursor: pointer; color: inherit; }
+  mark.cm.on { background: rgba(70, 140, 255, .36); }
+  mark.cm.draft { border-bottom-style: dashed; }
+  mark.cm.resolved { background: none; border-bottom: 1px dotted var(--muted); }
+  .cmc { position: absolute; left: 0; right: 0; background: var(--surface); border: 1px solid var(--edge); border-left: 3px solid var(--edge); padding: 9px 12px 8px; font-size: 13px; line-height: 1.5; transition: top .15s; }
+  .cmc.active { border-color: var(--accent); }
+  .cmc.resolved { opacity: .65; }
+  .cmc.lost { border-left-color: var(--danger); }
+  .cmc .cm-q { color: var(--muted); font-size: 12px; border-left: 2px solid var(--edge); padding-left: 8px; margin-bottom: 6px; overflow-wrap: anywhere; cursor: pointer; }
+  .cmc.lost .cm-q { text-decoration: line-through; cursor: default; }
+  .cmc .cm-b { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmc .cm-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; color: var(--muted); font-size: 11px; gap: 8px; }
+  .cmc .cm-acts { display: flex; gap: 10px; opacity: 0; }
+  .cmc:hover .cm-acts, .cmc.active .cm-acts, .cmc:focus-within .cm-acts { opacity: 1; }
+  .cmc .cm-acts button { border: 0; background: none; padding: 0; color: var(--muted); font-size: 11px; text-decoration: underline; }
+  .cmc .cm-acts button:hover { color: var(--text); background: none; }
+  .cmc .cm-acts button.del:hover { color: var(--danger); }
+  .cmc textarea { width: 100%; min-height: 72px; resize: vertical; border: 1px solid var(--edge); background: var(--bg); color: var(--text); padding: 6px 8px; font: inherit; border-radius: 0; }
+  .cmc .cm-form { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 6px; }
+  .cmc .cm-form small { margin-right: auto; color: var(--muted); font-size: 11px; }
+  .cmc .cm-form button { font-size: 12px; padding: 2px 10px; }
+  @media (max-width: 1000px) { body.rail-on #rail { display: none; } }
+  @media (max-width: 1500px) { body.rail-on aside#toc { display: none; } }
+  #hl-list { margin-top: 18px; }
+  #hl-list h2 { display: flex; justify-content: space-between; align-items: center; }
+  #hl-list .hl-item { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 6px; }
+  #hl-list .hl-item .dot { flex: 0 0 10px; height: 10px; margin-top: 5px; }
+  #hl-list .hl-item .dot[data-c="y"] { background: rgba(255, 196, 0, .9); } #hl-list .hl-item .dot[data-c="g"] { background: rgba(60, 190, 100, .9); }
+  #hl-list .hl-item .dot[data-c="b"] { background: rgba(70, 140, 255, .9); } #hl-list .hl-item .dot[data-c="p"] { background: rgba(255, 90, 150, .9); }
+  #hl-list .hl-go { flex: 1; text-align: left; border: 0; background: none; padding: 0; color: var(--muted); line-height: 1.35; font-size: 13px; }
+  #hl-list .hl-go:hover { color: var(--text); }
+  #hl-list .hl-go.lost { text-decoration: line-through; cursor: default; }
+  #hl-list .hl-x { border: 0; background: none; padding: 0 4px; color: var(--muted); }
+  #hl-list .hl-x:hover { color: var(--danger); background: none; }
+
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; padding: 1px 8px; border: 1px solid var(--edge); background: var(--panel-2); margin-right: 8px; }
+  #files .grp.arch { margin-top: 10px; border-top: 1px solid var(--edge); padding-top: 6px; }
+  #files .grp.arch a { color: var(--muted); }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  button.danger:hover { background: var(--danger); color: var(--surface); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  button.primary:hover { filter: brightness(1.1); background: var(--accent); }
+  dialog { border: 1px solid var(--edge); background: var(--surface); color: var(--text); padding: 0; max-width: min(480px, 92vw); width: 100%; }
+  dialog::backdrop { background: rgba(10, 14, 20, .55); }
+  dialog .body { padding: 20px 22px 8px; }
+  dialog h3 { margin: 0 0 8px; font-size: 17px; }
+  dialog p { margin: 0 0 10px; color: var(--muted); }
+  dialog code { background: var(--code-bg); padding: 1px 5px; overflow-wrap: anywhere; color: var(--text); }
+  dialog .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px 18px; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--text); color: var(--bg); padding: 8px 16px; display: none; max-width: 90vw; }
+  #toast.err { background: var(--danger); color: var(--surface); }
+  #scrim { display: none; }
+  @media (max-width: 1280px) { aside#toc { display: none; } }
+  @media (max-width: 860px) {
+    #app, body.sb-collapsed #app { grid-template-columns: minmax(0, 1fr); }
+    nav#sidebar { position: fixed; z-index: 30; width: min(86vw, 340px); left: 0; transform: translateX(-100%); visibility: visible; transition: transform .15s; }
+    body.sb-collapsed nav#sidebar { visibility: visible; }
+    body:not(.sb-collapsed) nav#sidebar { transform: none; }
+    body:not(.sb-collapsed) #scrim { display: block; position: fixed; inset: 0; z-index: 20; background: var(--text); opacity: .35; }
+    #resizer, .ctl.width { display: none; }
+    .page { padding: 16px 16px 64px; }
+  }
+  @media print { nav#sidebar, header.bar, aside#toc, #scrim, .copy, dialog, #toast, #hltool, #share-settings, #rail { display: none !important; } #app { display: block; } article#doc { width: 100%; } }
+</style>
+<script src="/vendor/marked-12.0.2.min.js"></script>
+<script src="/vendor/mermaid-10.9.1.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <nav id="sidebar" aria-label="Documents">
+    <div class="sb-head">
+      <div class="sb-title"><span id="proj-title"></span> <span class="empty" id="count" style="font-weight:400;font-size:12px"></span></div>
+      <input id="filter" type="search" placeholder="Filter files…  ( / )" aria-label="Filter files">
+      <div class="sb-tools">
+        <button id="expand-all" type="button">Expand all</button>
+        <button id="collapse-all" type="button">Collapse all</button>
+      </div>
+    </div>
+    <div id="files"></div>
+    <div id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar"></div>
+  </nav>
+  <div id="scrim"></div>
+
+  <div id="main">
+    <header class="bar">
+      <button id="sb-toggle" type="button" aria-label="Toggle sidebar" title="Toggle sidebar  ( [ )">Sidebar</button>
+      <div class="crumb" id="path"></div>
+      <button id="archive-btn" type="button" title="Move this file to the archive folder">Archive</button>
+      <div class="ctl width">
+        <span>Width</span>
+        <span class="seg" id="width-presets">
+          <button type="button" data-w="720">S</button>
+          <button type="button" data-w="960">M</button>
+          <button type="button" data-w="1280">L</button>
+          <button type="button" data-w="full">Full</button>
+        </span>
+        <input id="width-range" type="range" min="560" max="2200" step="20" aria-label="Content width">
+        <span id="width-val"></span>
+      </div>
+      <div class="ctl">
+        <span class="seg">
+          <button id="fs-down" type="button" aria-label="Smaller text" title="Smaller text">A&minus;</button>
+          <button id="fs-up" type="button" aria-label="Larger text" title="Larger text">A+</button>
+        </span>
+        <button id="cm-toggle" type="button" aria-pressed="true" title="Show or hide comments">Comments</button>
+        <button id="toc-toggle" type="button" aria-pressed="true" title="Toggle outline  ( ] )">Outline</button>
+        <button id="share-btn" type="button" title="Choose where text can be shared">Share settings</button>
+        <button id="theme" type="button" title="Switch light / dark">Theme</button>
+      </div>
+    </header>
+    <div class="page">
+      <article id="doc"><p class="empty">Loading…</p></article>
+      <aside id="rail" aria-label="Comments"><div id="rail-in"></div></aside>
+      <aside id="toc" aria-label="On this page"><div id="toc-list"></div><div id="hl-list"></div></aside>
+    </div>
+  </div>
+</div>
+<dialog id="confirm" aria-labelledby="cf-title">
+  <form method="dialog">
+    <div class="body">
+      <h3 id="cf-title"></h3>
+      <p id="cf-msg"></p>
+      <p><code id="cf-path"></code></p>
+      <p id="cf-note"></p>
+    </div>
+    <div class="actions">
+      <button value="cancel" id="cf-cancel" autofocus>Cancel</button>
+      <button value="ok" id="cf-ok"></button>
+    </div>
+  </form>
+</dialog>
+<dialog id="share-settings" aria-labelledby="ss-title">
+  <form method="dialog">
+    <div class="body">
+      <h3 id="ss-title">Share settings</h3>
+      <p>Select text in a doc, then press Share. Choose which options appear:</p>
+      <div id="ss-list"></div>
+      <label><input type="checkbox" id="ss-source"><span>Add the file and section as a source line<small>Repo path and heading, not a link: this viewer is local, so a link wouldn't open for anyone else.</small></span></label>
+    </div>
+    <div class="actions"><button value="ok" class="primary" autofocus>Done</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+<div id="hltool" role="toolbar" aria-label="Highlight"></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  // Injected by the server. Per-folder data (highlights, comments, collapsed folders) is keyed by
+  // folder id, so two projects served on the same port never see each other's notes.
+  const CFG = window.MDSHELF;
+  const PID = CFG.id;
+  $("proj-title").textContent = CFG.title;
+  // Preferences survive reloads; storage may be blocked, so every access is guarded.
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("mdshelf." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("mdshelf." + k, JSON.stringify(v)); } catch {} },
+  };
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  const prefs = {
+    sbCollapsed: store.get("sbCollapsed", false),
+    sbWidth: store.get("sbWidth", 288),
+    width: store.get("width", 960),          // number of px, or "full"
+    fs: store.get("fs", 15),
+    toc: store.get("toc", true),
+    theme: store.get("theme", "auto"),
+    closed: new Set(store.get("closed." + PID, [])), // collapsed folders
+  };
+
+  const isDark = () => prefs.theme === "dark" || (prefs.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+
+  function applyPrefs() {
+    document.body.classList.toggle("sb-collapsed", prefs.sbCollapsed);
+    root.style.setProperty("--sb-w", prefs.sbWidth + "px");
+    document.body.classList.toggle("w-full", prefs.width === "full");
+    root.style.setProperty("--content-w", prefs.width === "full" ? "none" : prefs.width + "px");
+    root.style.setProperty("--fs", prefs.fs + "px");
+    document.body.classList.toggle("toc-off", !prefs.toc);
+    $("toc-toggle").setAttribute("aria-pressed", String(prefs.toc));
+    if (prefs.theme === "auto") root.removeAttribute("data-theme"); else root.dataset.theme = prefs.theme;
+    $("theme").textContent = "Theme: " + prefs.theme;
+    $("width-range").value = prefs.width === "full" ? $("width-range").max : prefs.width;
+    $("width-val").textContent = prefs.width === "full" ? "full" : prefs.width + "px";
+    for (const b of document.querySelectorAll("#width-presets button")) {
+      b.setAttribute("aria-pressed", String(String(prefs.width) === b.dataset.w));
+    }
+  }
+  const save = () => {
+    store.set("sbCollapsed", prefs.sbCollapsed); store.set("sbWidth", prefs.sbWidth); store.set("width", prefs.width);
+    store.set("fs", prefs.fs); store.set("toc", prefs.toc); store.set("theme", prefs.theme); store.set("closed." + PID, [...prefs.closed]);
+  };
+  const update = () => { applyPrefs(); save(); };
+
+  // ---- controls ----
+  $("sb-toggle").onclick = () => { prefs.sbCollapsed = !prefs.sbCollapsed; update(); };
+  $("scrim").onclick = () => { prefs.sbCollapsed = true; update(); };
+  $("toc-toggle").onclick = () => { prefs.toc = !prefs.toc; update(); };
+  $("theme").onclick = () => {
+    prefs.theme = { auto: "light", light: "dark", dark: "auto" }[prefs.theme];
+    update(); show(true);   // re-render so diagrams pick up the theme
+  };
+  $("fs-up").onclick = () => { prefs.fs = clamp(prefs.fs + 1, 12, 22); update(); };
+  $("fs-down").onclick = () => { prefs.fs = clamp(prefs.fs - 1, 12, 22); update(); };
+  $("width-range").oninput = (e) => { prefs.width = +e.target.value >= 2200 ? "full" : +e.target.value; update(); };
+  for (const b of document.querySelectorAll("#width-presets button")) {
+    b.onclick = () => { prefs.width = b.dataset.w === "full" ? "full" : +b.dataset.w; update(); };
+  }
+
+  // Drag the sidebar edge to resize it.
+  $("resizer").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    document.body.classList.add("resizing");
+    const move = (ev) => { prefs.sbWidth = clamp(ev.clientX, 200, 640); root.style.setProperty("--sb-w", prefs.sbWidth + "px"); };
+    const up = () => {
+      document.body.classList.remove("resizing");
+      removeEventListener("pointermove", move); removeEventListener("pointerup", up); save();
+    };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  });
+  $("resizer").addEventListener("dblclick", () => { prefs.sbWidth = 288; update(); });
+
+  addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Escape" && document.activeElement === $("filter")) { $("filter").value = ""; $("filter").blur(); renderList(); return; }
+    if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+    if (e.key === "[") { prefs.sbCollapsed = !prefs.sbCollapsed; update(); }
+    else if (e.key === "]") { prefs.toc = !prefs.toc; update(); }
+    else if (e.key === "/") { e.preventDefault(); if (prefs.sbCollapsed) { prefs.sbCollapsed = false; update(); } $("filter").focus(); }
+  });
+
+  // ---- markdown ----
+  let files = [];
+  let archived = [];   // repo-relative, each starts with the archive folder name
+  let current = "";
+  const ARCH = CFG.archiveName + "/";
+  const isArchived = (f) => f.startsWith(ARCH);
+
+  // Turn a relative link inside `current` into a viewer link when it points at another .md file.
+  function viewerHref(href) {
+    if (/^([a-z]+:|#|\/\/)/i.test(href)) return href;
+    const url = new URL(href, "http://repo/" + current);
+    const path = decodeURIComponent(url.pathname.slice(1));
+    return path.toLowerCase().endsWith(".md") ? "#/" + path + url.hash.replace(/^#/, "#~") : href;
+  }
+
+  let headings = [];
+  const seen = new Map();
+  const renderer = new marked.Renderer();
+  renderer.code = (code, lang) =>
+    lang === "mermaid"
+      ? `<pre class="mermaid">${esc(code)}</pre>`
+      : `<pre><code>${esc(code)}</code></pre>`;
+  const baseLink = renderer.link.bind(renderer);
+  renderer.link = (href, title, text) => baseLink(viewerHref(href), title, text);
+  const baseTable = renderer.table.bind(renderer);
+  renderer.table = (h, b) => `<div class="table-wrap">${baseTable(h, b)}</div>`;
+  renderer.heading = (text, level, raw) => {
+    let id = raw.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s+/g, "-") || "section";
+    const n = seen.get(id) || 0; seen.set(id, n + 1);
+    if (n) id += "-" + n;
+    if (level <= 4) headings.push({ id, level, text: raw.replace(/[`*_]/g, "") });
+    return `<h${level} id="${id}"><a class="anchor" href="#" data-id="${id}" aria-label="Link to section">#</a>${text}</h${level}>`;
+  };
+
+  function renderList() {
+    const q = $("filter").value.trim().toLowerCase();
+    const shown = files.filter((f) => f.toLowerCase().includes(q));
+    $("count").textContent = shown.length + " files";
+    const groups = new Map();
+    for (const f of shown) {
+      const dir = f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : "";
+      if (!groups.has(dir)) groups.set(dir, []);
+      groups.get(dir).push(f);
+    }
+    let html = "";
+    for (const [dir, list] of groups) {
+      const open = q || !prefs.closed.has(dir) || list.includes(current);
+      html += `<details class="grp" data-dir="${esc(dir)}"${open ? " open" : ""}><summary>${esc(dir || "top level")}<span class="n">${list.length}</span></summary>`;
+      for (const f of list) {
+        html += `<a href="#/${esc(encodeURI(f))}" class="${f === current ? "active" : ""}" title="${esc(f)}">${esc(f.slice(f.lastIndexOf("/") + 1))}</a>`;
+      }
+      html += "</details>";
+    }
+    const arch = archived.filter((f) => f.toLowerCase().includes(q));
+    if (arch.length) {
+      const open = q || !prefs.closed.has(ARCH) || arch.includes(current);
+      html += `<details class="grp arch" data-dir="${ARCH}"${open ? " open" : ""}><summary>Archived<span class="n">${arch.length}</span></summary>`;
+      for (const f of arch) {
+        const label = f.slice(ARCH.length);
+        html += `<a href="#/${esc(encodeURI(f))}" class="${f === current ? "active" : ""}" title="${esc(label)}">${esc(label)}</a>`;
+      }
+      html += "</details>";
+    }
+    $("count").textContent = shown.length + arch.length + " files";
+    $("files").innerHTML = html || '<p class="empty" style="padding:8px">No matches.</p>';
+    for (const d of $("files").querySelectorAll("details")) {
+      d.addEventListener("toggle", () => {
+        if ($("filter").value) return;
+        d.open ? prefs.closed.delete(d.dataset.dir) : prefs.closed.add(d.dataset.dir);
+        save();
+      });
+    }
+  }
+  $("filter").addEventListener("input", renderList);
+  $("expand-all").onclick = () => { prefs.closed.clear(); save(); renderList(); };
+  $("collapse-all").onclick = () => {
+    prefs.closed = new Set(files.map((f) => (f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : "")));
+    save(); renderList();
+  };
+
+  function buildToc() {
+    const toc = $("toc-list");
+    if (headings.length < 2) { toc.innerHTML = ""; return; }
+    toc.innerHTML = "<h2>On this page</h2>" + headings.filter((h) => h.level > 1 || headings.length > 1)
+      .map((h) => `<a href="#" class="l${h.level}" data-id="${h.id}">${esc(h.text)}</a>`).join("");
+  }
+  function goto(id) {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ block: "start" });
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-id]");
+    if (a) { e.preventDefault(); goto(a.dataset.id); }
+    // In-page links like [x](#section) must not replace the viewer's "#/file.md" route.
+    const inPage = e.target.closest("article a[href^='#']:not([href^='#/']):not([data-id])");
+    if (inPage) { e.preventDefault(); goto(decodeURIComponent(inPage.getAttribute("href").slice(1))); }
+    const copy = e.target.closest(".copy");
+    if (copy) {
+      navigator.clipboard?.writeText(copy.parentElement.querySelector("code").textContent).then(() => {
+        copy.textContent = "Copied"; setTimeout(() => (copy.textContent = "Copy"), 1200);
+      });
+    }
+    if (innerWidth <= 860 && e.target.closest("#files a")) { prefs.sbCollapsed = true; update(); }
+  });
+
+  // ---- highlights ----
+  // Stored per file as text quotes (text + a little context), not DOM positions, so they survive
+  // re-renders and edits to the Markdown. Kept in localStorage; archive/restore carries them along.
+  const HL_COLORS = ["y", "g", "b", "p"];
+  const HL_NAMES = { y: "Yellow", g: "Green", b: "Blue", p: "Pink" };
+  let hls = store.get("hl." + PID, {});
+  const saveHls = () => store.set("hl." + PID, hls);
+  const hlsFor = () => hls[current] || [];
+  const CTX = 24;
+
+  // Readable text nodes of the article (skips diagrams, copy buttons and heading anchors).
+  function textNodes() {
+    const out = []; let pos = 0;
+    const w = document.createTreeWalker($("doc"), NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => n.parentElement.closest(".mermaid, .copy, .anchor") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    });
+    for (let n; (n = w.nextNode()); ) { out.push({ n, s: pos }); pos += n.data.length; }
+    return { nodes: out, text: out.map((o) => o.n.data).join("") };
+  }
+
+  // Wrap [s, e) of the flat text in <mark>s (one per text node touched).
+  function wrapFlat(s, e, h, kind = "hl") {
+    const { nodes } = textNodes();
+    const hits = nodes.filter((o) => o.s < e && o.s + o.n.data.length > s);
+    for (const o of hits) {
+      let node = o.n;
+      const from = Math.max(s - o.s, 0), to = Math.min(e - o.s, node.data.length);
+      if (to < node.data.length) node.splitText(to);
+      if (from > 0) node = node.splitText(from);
+      const m = document.createElement("mark");
+      if (kind === "cm") { m.className = "cm" + (h.id === "draft" ? " draft" : "") + (h.resolved ? " resolved" : ""); m.dataset.cid = h.id; }
+      else { m.className = "hl"; m.dataset.id = h.id; m.dataset.c = h.c; }
+      node.parentNode.insertBefore(m, node); m.appendChild(node);
+    }
+    return hits.length > 0;
+  }
+  function unwrap(id, kind = "hl") {
+    const sel = kind === "cm" ? `mark.cm[data-cid="${id}"]` : `mark.hl[data-id="${id}"]`;
+    for (const m of [...$("doc").querySelectorAll(sel)]) {
+      const p = m.parentNode;
+      while (m.firstChild) p.insertBefore(m.firstChild, m);
+      m.remove(); p.normalize();
+    }
+  }
+  // Find a stored quote: prefer the exact context, fall back to the first occurrence of the text.
+  function locate(text, h) {
+    let i = text.indexOf((h.pre || "") + h.t + (h.post || ""));
+    if (i >= 0) return i + (h.pre || "").length;
+    i = text.indexOf(h.t);
+    return i;
+  }
+  function applyHighlights() {
+    const list = hlsFor();
+    for (const h of list) {
+      const at = locate(textNodes().text, h);
+      h.lost = at < 0;
+      if (at >= 0) wrapFlat(at, at + h.t.length, h);
+    }
+    renderHlList();
+  }
+  function renderHlList() {
+    const box = $("hl-list"), list = hlsFor();
+    if (!list.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `<h2>Highlights (${list.length}) <button type="button" id="hl-clear" class="hl-x" title="Remove all highlights in this file">Clear</button></h2>` +
+      list.map((h) => `<div class="hl-item"><span class="dot" data-c="${h.c}"></span><button type="button" class="hl-go${h.lost ? " lost" : ""}" data-hl="${h.id}" title="${h.lost ? "Text no longer found in this file" : "Jump to highlight"}">${esc(h.t.length > 90 ? h.t.slice(0, 90) + "…" : h.t)}</button><button type="button" class="hl-x" data-hlx="${h.id}" aria-label="Remove highlight">&times;</button></div>`).join("");
+  }
+  function removeHl(id) {
+    unwrap(id);
+    hls[current] = hlsFor().filter((h) => h.id !== id);
+    if (!hls[current].length) delete hls[current];
+    saveHls(); renderHlList(); hideTool();
+  }
+  function recolor(id, c) {
+    const h = hlsFor().find((x) => x.id === id); if (!h) return;
+    h.c = c; saveHls();
+    for (const m of $("doc").querySelectorAll(`mark.hl[data-id="${id}"]`)) m.dataset.c = c;
+    renderHlList(); hideTool();
+  }
+  // Convert a DOM range into trimmed offsets in the article's flat text.
+  function rangeToFlat(range) {
+    const { nodes, text } = textNodes();
+    let s = -1, e = -1;
+    for (const o of nodes) {
+      if (!range.intersectsNode(o.n)) continue;
+      const a = o.n === range.startContainer ? range.startOffset : 0;
+      const b = o.n === range.endContainer ? range.endOffset : o.n.data.length;
+      if (b <= a) continue;
+      if (s < 0) s = o.s + a;
+      e = o.s + b;
+    }
+    if (s < 0) return null;
+    // Trim whitespace so the quote and the list entry read cleanly.
+    while (s < e && /\s/.test(text[s])) s++;
+    while (e > s && /\s/.test(text[e - 1])) e--;
+    return e > s ? { s, e, text } : null;
+  }
+  function addHl(range, c) {
+    const q = rangeToFlat(range);
+    if (!q) return;
+    const { s, e, text } = q;
+    // A new highlight replaces any it overlaps.
+    for (const h of [...hlsFor()]) {
+      const at = locate(text, h);
+      if (at >= 0 && at < e && at + h.t.length > s) { unwrap(h.id); hls[current] = hlsFor().filter((x) => x.id !== h.id); }
+    }
+    const h = { id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: text.slice(s, e), pre: text.slice(Math.max(0, s - CTX), s), post: text.slice(e, e + CTX), c };
+    (hls[current] ||= []).push(h);
+    wrapFlat(s, e, h);
+    saveHls(); renderHlList(); hideTool();
+    getSelection().removeAllRanges();
+  }
+
+  // ---- share ----
+  // Targets that open a link carry the text in the URL; "copy" ones put formatted text on the clipboard.
+  const SHARE = [
+    { id: "whatsapp", label: "WhatsApp", hint: "opens WhatsApp with the text", url: (m) => "https://wa.me/?text=" + encodeURIComponent(m) },
+    { id: "teams", label: "Teams", hint: "opens the Teams share window", url: (m) => "https://teams.microsoft.com/share?msgText=" + encodeURIComponent(m) },
+    { id: "slack", label: "Slack", hint: "copies as a Slack quote to paste into any channel or DM", copy: (t, s) => t.split("\n").map((l) => "> " + l).join("\n") + (s ? `\n_${s}_` : "") },
+    { id: "email", label: "Email", hint: "opens your mail app with a draft", url: (m, s) => "mailto:?subject=" + encodeURIComponent(s || "From the docs") + "&body=" + encodeURIComponent(m) },
+    { id: "copymd", label: "Copy as Markdown", hint: "copies a Markdown quote", copy: (t, s) => t.split("\n").map((l) => "> " + l).join("\n") + (s ? `\n\n*${s}*` : "") },
+    { id: "system", label: "More…", hint: "your system share sheet (only where the browser supports it)", needs: () => !!navigator.share },
+  ];
+  const shareCfg = Object.assign({ on: { whatsapp: true, teams: true, slack: true, email: true, copymd: true, system: true }, source: true }, store.get("share", {}));
+  const saveShare = () => store.set("share", shareCfg);
+  const URL_LIMIT = 1800;   // keep link targets well under common URL length limits
+
+  // "file › nearest heading above the text"
+  function sourceLine() {
+    let head = "";
+    if (toolNode) for (const hd of $("doc").querySelectorAll("h1,h2,h3,h4")) {
+      if (hd === toolNode || (hd.compareDocumentPosition(toolNode) & Node.DOCUMENT_POSITION_FOLLOWING)) head = hd.textContent.replace(/^#/, "").trim(); else break;
+    }
+    const file = isArchived(current) ? current.slice(ARCH.length) : current;
+    return file + (head ? " › " + head : "");
+  }
+  function renderShare() {
+    const items = SHARE.filter((t) => shareCfg.on[t.id] && (!t.needs || t.needs()));
+    const prev = toolText.length > 220 ? toolText.slice(0, 220) + "…" : toolText;
+    tool.classList.add("share");
+    tool.innerHTML = `<div class="sh-prev">${esc(prev)}</div>` + (items.length
+      ? '<div class="sh-grid">' + items.map((t) => `<button type="button" data-share="${t.id}" title="${esc(t.hint)}">${esc(t.label)}</button>`).join("") + "</div>"
+      : '<div class="sh-none">No share options are enabled.</div>') +
+      '<div class="sh-foot"><button type="button" data-act="back">Back</button><button type="button" data-act="settings">Settings…</button></div>';
+    placeTool();
+  }
+  async function doShare(id) {
+    const t = SHARE.find((x) => x.id === id);
+    const src = shareCfg.source ? sourceLine() : "";
+    const msg = toolText + (src ? `\n\n— ${src}` : "");
+    hideTool();
+    try {
+      if (id === "system") await navigator.share({ text: msg, title: src || "From the docs" });
+      else if (t.copy) { await navigator.clipboard.writeText(t.copy(toolText, src)); toast(`Copied for ${t.label}. Paste it into your message.`); }
+      else if (t.url(msg, src).length > URL_LIMIT) {
+        await navigator.clipboard.writeText(msg);
+        toast(`Too long to send as a link, so it was copied instead. Paste it into ${t.label}.`);
+      } else { window.open(t.url(msg, src), "_blank", "noopener"); }
+    } catch (err) { if (err.name !== "AbortError") toast("Couldn't share: " + (err.message || err.name), true); }
+  }
+  function openShareSettings() {
+    $("ss-list").innerHTML = SHARE.map((t) => `<label><input type="checkbox" data-t="${t.id}"${shareCfg.on[t.id] ? " checked" : ""}${t.needs && !t.needs() ? " disabled" : ""}><span>${esc(t.label)}<small>${esc(t.hint)}</small></span></label>`).join("");
+    $("ss-source").checked = shareCfg.source;
+    hideTool();
+    $("share-settings").showModal();
+  }
+  $("ss-list").addEventListener("change", (e) => { shareCfg.on[e.target.dataset.t] = e.target.checked; saveShare(); });
+  $("ss-source").addEventListener("change", (e) => { shareCfg.source = e.target.checked; saveShare(); });
+  $("share-btn").onclick = openShareSettings;
+
+  // Floating toolbar: appears over a text selection (new highlight) or a clicked highlight (edit).
+  const tool = $("hltool");
+  let toolRange = null, toolId = null, toolText = "", toolNode = null, toolRect = null, toolCur = null;
+  const hideTool = () => { tool.style.display = "none"; toolRange = null; toolId = null; };
+  function showTool(rect, cur, text, node) {
+    if (text !== undefined) { toolText = text; toolNode = node; }
+    toolRect = rect; toolCur = cur; tool.classList.remove("share");
+    tool.innerHTML = HL_COLORS.map((c) => `<button type="button" class="sw${c === cur ? " cur" : ""}" data-c="${c}" title="${HL_NAMES[c]}" aria-label="${HL_NAMES[c]} highlight"></button>`).join("") +
+      '<span class="sep"></span>' + (toolId ? '<button type="button" data-act="remove">Remove</button>' : "") + (toolId ? "" : '<button type="button" data-act="comment">Comment</button>') + '<button type="button" data-act="copy">Copy</button><button type="button" data-act="share">Share</button>';
+    placeTool();
+  }
+  function placeTool() {
+    const rect = toolRect;
+    tool.style.display = "flex";
+    const w = tool.offsetWidth, hgt = tool.offsetHeight;
+    const left = Math.max(8, Math.min(rect.left + rect.width / 2 - w / 2, innerWidth - w - 8));
+    const top = rect.top - hgt - 8 < 8 ? rect.bottom + 8 : rect.top - hgt - 8;
+    tool.style.left = left + "px"; tool.style.top = top + "px";
+  }
+  tool.addEventListener("mousedown", (e) => e.preventDefault());   // keep the text selected
+  tool.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.c) { toolId ? recolor(toolId, b.dataset.c) : toolRange && addHl(toolRange, b.dataset.c); }
+    else if (b.dataset.act === "remove") removeHl(toolId);
+    else if (b.dataset.act === "comment") startComment();
+    else if (b.dataset.act === "share") renderShare();
+    else if (b.dataset.act === "back") showTool(toolRect, toolCur);
+    else if (b.dataset.act === "settings") openShareSettings();
+    else if (b.dataset.share) doShare(b.dataset.share);
+    else if (b.dataset.act === "copy") {
+      const txt = toolId ? [...$("doc").querySelectorAll(`mark.hl[data-id="${toolId}"]`)].map((m) => m.textContent).join("") : String(getSelection());
+      navigator.clipboard?.writeText(txt).then(() => toast("Copied"));
+      hideTool();
+    }
+  });
+  document.addEventListener("mouseup", (e) => {
+    if (e.target.closest("#hltool")) return;
+    setTimeout(() => {
+      const sel = getSelection();
+      if (sel.rangeCount && !sel.isCollapsed && $("doc").contains(sel.anchorNode) && $("doc").contains(sel.focusNode) && String(sel).trim()) {
+        const r = sel.getRangeAt(0);
+        toolRange = r.cloneRange(); toolId = null;
+        showTool(r.getBoundingClientRect(), null, String(sel), r.startContainer);
+      } else if (sel.isCollapsed) {
+        const cmk = e.target.closest?.("mark.cm");
+        if (cmk && $("doc").contains(cmk) && cmk.dataset.cid !== "draft") { hideTool(); activate(cmk.dataset.cid, false); return; }
+        const m = e.target.closest?.("mark.hl");
+        if (m && $("doc").contains(m)) {
+          toolRange = null; toolId = m.dataset.id;
+          showTool(m.getBoundingClientRect(), m.dataset.c, [...$("doc").querySelectorAll(`mark.hl[data-id="${m.dataset.id}"]`)].map((x) => x.textContent).join(""), m);
+        } else hideTool();
+      }
+    }, 0);
+  });
+  addEventListener("scroll", hideTool, { passive: true });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") hideTool(); });
+  // Jump to / remove from the highlights list.
+  $("hl-list").addEventListener("click", (e) => {
+    const x = e.target.closest("[data-hlx]"), go = e.target.closest("[data-hl]");
+    if (x) removeHl(x.dataset.hlx);
+    else if (go && !go.classList.contains("lost")) {
+      const ms = $("doc").querySelectorAll(`mark.hl[data-id="${go.dataset.hl}"]`);
+      ms[0]?.scrollIntoView({ block: "center" });
+      ms.forEach((m) => { m.classList.add("flash"); setTimeout(() => m.classList.remove("flash"), 1200); });
+    } else if (e.target.closest("#hl-clear")) {
+      for (const h of hlsFor()) unwrap(h.id);
+      delete hls[current]; saveHls(); renderHlList();
+    }
+  });
+
+  // ---- comments ----
+  // Same idea as highlights: anchored by quoted text, kept in localStorage per file, and drawn as
+  // cards in the right margin, each level with the first line of the text it comments on.
+  let cms = store.get("comments." + PID, {});
+  const saveCms = () => store.set("comments." + PID, cms);
+  const cmsFor = () => cms[current] || [];
+  let cmShow = store.get("cmShow", true);
+  let composer = null;      // { mode: "new", q } | { mode: "edit", id }
+  let activeCm = null;
+  const fmtDate = (ts) => new Date(ts).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const cmMarks = (id) => $("doc").querySelectorAll(`mark.cm[data-cid="${id}"]`);
+
+  function syncRail() {
+    const n = cmsFor().length;
+    document.body.classList.toggle("rail-on", cmShow && (n > 0 || !!composer));
+    $("cm-toggle").setAttribute("aria-pressed", String(cmShow));
+    $("cm-toggle").textContent = n ? `Comments (${n})` : "Comments";
+  }
+  $("cm-toggle").onclick = () => { cmShow = !cmShow; store.set("cmShow", cmShow); syncRail(); layoutRail(); };
+
+  function applyComments() {
+    for (const c of cmsFor()) {
+      const at = locate(textNodes().text, c);
+      c.lost = at < 0;
+      if (at >= 0) wrapFlat(at, at + c.t.length, c, "cm");
+    }
+    renderRail();
+  }
+
+  const cardHtml = (c) => {
+    if (composer && composer.mode === "edit" && composer.id === c.id) return formCard(c.id, c.t, c.body);
+    const q = c.t.length > 80 ? c.t.slice(0, 80) + "…" : c.t;
+    const note = c.lost ? '<div class="cm-meta"><span>Text no longer found in this file</span></div>' : "";
+    return `<div class="cmc${c.resolved ? " resolved" : ""}${c.lost ? " lost" : ""}${activeCm === c.id ? " active" : ""}" data-cid="${c.id}">
+      <div class="cm-q" data-act="goto">${esc(q)}</div>
+      ${c.resolved ? '<div class="cm-meta"><span>Resolved</span></div>' : `<div class="cm-b">${esc(c.body)}</div>`}
+      ${note}
+      <div class="cm-meta"><span>${fmtDate(c.ts)}${c.edited ? " · edited" : ""}</span>
+        <span class="cm-acts">${c.lost ? "" : `<button type="button" data-act="edit">Edit</button><button type="button" data-act="resolve">${c.resolved ? "Reopen" : "Resolve"}</button>`}<button type="button" class="del" data-act="delete">Delete</button></span></div></div>`;
+  };
+  const formCard = (id, quote, body) => `<div class="cmc active" data-cid="${id}">
+      <div class="cm-q">${esc(quote.length > 80 ? quote.slice(0, 80) + "…" : quote)}</div>
+      <textarea placeholder="Write a comment…" aria-label="Comment">${esc(body || "")}</textarea>
+      <div class="cm-form"><small>Ctrl/Cmd+Enter to save</small><button type="button" data-act="cancel">Cancel</button><button type="button" class="primary" data-act="save">${id === "draft" ? "Comment" : "Save"}</button></div></div>`;
+
+  function renderRail() {
+    syncRail();
+    const list = cmsFor();
+    $("rail-in").innerHTML = list.map(cardHtml).join("") + (composer && composer.mode === "new" ? formCard("draft", composer.q.text.slice(composer.q.s, composer.q.e), "") : "");
+    layoutRail();
+    $("rail-in").querySelector("textarea")?.focus();
+  }
+
+  // Put each card level with its text; push down when two would overlap.
+  function layoutRail() {
+    const rin = $("rail-in");
+    if (!document.body.classList.contains("rail-on")) return;
+    const base = rin.getBoundingClientRect().top;
+    const items = [...rin.querySelectorAll(".cmc")].map((el) => {
+      const m = cmMarks(el.dataset.cid)[0];
+      return { el, y: m ? m.getBoundingClientRect().top - base : Infinity };
+    }).sort((a, b) => a.y - b.y);
+    let bottom = 0;
+    for (const it of items) {
+      const y = Math.max(isFinite(it.y) ? it.y : 0, bottom + 8);
+      it.el.style.top = y + "px";
+      bottom = y + it.el.offsetHeight;
+    }
+    rin.style.minHeight = Math.max($("doc").offsetHeight, bottom) + "px";
+  }
+  new ResizeObserver(() => layoutRail()).observe($("doc"));
+  addEventListener("resize", layoutRail);
+  document.fonts?.ready.then(layoutRail);
+  $("doc").addEventListener("load", layoutRail, true);   // images finishing
+
+  function activate(id, scroll = true) {
+    activeCm = id;
+    for (const m of $("doc").querySelectorAll("mark.cm.on")) m.classList.remove("on");
+    for (const m of cmMarks(id)) m.classList.add("on");
+    for (const el of $("rail-in").querySelectorAll(".cmc")) el.classList.toggle("active", el.dataset.cid === id);
+    if (scroll) cmMarks(id)[0]?.scrollIntoView({ block: "center" });
+    if (!cmShow) { cmShow = true; store.set("cmShow", true); syncRail(); layoutRail(); }
+  }
+
+  function startComment() {
+    const q = toolRange && rangeToFlat(toolRange);
+    if (!q) return;
+    cancelComposer(true);
+    composer = { mode: "new", q };
+    wrapFlat(q.s, q.e, { id: "draft", t: "" }, "cm");
+    getSelection().removeAllRanges(); hideTool();
+    if (!cmShow) { cmShow = true; store.set("cmShow", true); }
+    renderRail();
+  }
+  function cancelComposer(silent) {
+    if (!composer) return;
+    if (composer.mode === "new") unwrap("draft", "cm");
+    composer = null;
+    if (!silent) renderRail();
+  }
+  function saveComposer(body) {
+    body = body.trim();
+    if (!body) { toast("Write something first.", true); return; }
+    if (composer.mode === "new") {
+      const { s, e, text } = composer.q;
+      unwrap("draft", "cm");
+      const c = { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: text.slice(s, e),
+        pre: text.slice(Math.max(0, s - CTX), s), post: text.slice(e, e + CTX), body, ts: Date.now() };
+      (cms[current] ||= []).push(c);
+      wrapFlat(s, e, c, "cm");
+      activeCm = c.id;
+    } else {
+      const c = cmsFor().find((x) => x.id === composer.id);
+      if (c) { c.body = body; c.edited = true; }
+    }
+    composer = null; saveCms(); renderRail();
+    if (activeCm) activate(activeCm, false);
+  }
+  async function deleteComment(id) {
+    const c = cmsFor().find((x) => x.id === id); if (!c) return;
+    const ok = await ask({ title: "Delete this comment?", message: "This can't be undone.", path: c.t.length > 90 ? c.t.slice(0, 90) + "…" : c.t,
+      note: c.body, okLabel: "Delete", danger: true });
+    if (!ok) return;
+    unwrap(id, "cm");
+    cms[current] = cmsFor().filter((x) => x.id !== id);
+    if (!cms[current].length) delete cms[current];
+    if (activeCm === id) activeCm = null;
+    saveCms(); renderRail();
+  }
+  function toggleResolved(id) {
+    const c = cmsFor().find((x) => x.id === id); if (!c) return;
+    c.resolved = !c.resolved; saveCms();
+    for (const m of cmMarks(id)) m.classList.toggle("resolved", c.resolved);
+    renderRail();
+  }
+
+  $("rail").addEventListener("click", (e) => {
+    const card = e.target.closest(".cmc"), btn = e.target.closest("[data-act]");
+    if (!card) return;
+    const id = card.dataset.cid, act = btn?.dataset.act;
+    if (act === "save") saveComposer(card.querySelector("textarea").value);
+    else if (act === "cancel") { cancelComposer(); }
+    else if (act === "edit") { cancelComposer(true); composer = { mode: "edit", id }; renderRail(); }
+    else if (act === "resolve") toggleResolved(id);
+    else if (act === "delete") deleteComment(id);
+    else if (act === "goto" || !btn) { if (id !== "draft" && !card.classList.contains("lost")) { activate(id); cmMarks(id).forEach((m) => { m.classList.add("flash"); setTimeout(() => m.classList.remove("flash"), 1000); }); } }
+  });
+  $("rail").addEventListener("keydown", (e) => {
+    if (e.target.tagName !== "TEXTAREA") return;
+    if (e.key === "Escape") { e.preventDefault(); cancelComposer(); }
+    else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveComposer(e.target.value); }
+  });
+
+  // Highlight the outline entry for the section being read.
+  let spy;
+  function watchHeadings() {
+    spy?.disconnect();
+    const links = new Map([...$("toc").querySelectorAll("a")].map((a) => [a.dataset.id, a]));
+    if (!links.size) return;
+    spy = new IntersectionObserver((entries) => {
+      for (const en of entries) if (en.isIntersecting) {
+        links.forEach((l) => l.classList.remove("on"));
+        links.get(en.target.id)?.classList.add("on");
+      }
+    }, { rootMargin: "-56px 0px -75% 0px" });
+    for (const h of headings) { const el = document.getElementById(h.id); if (el) spy.observe(el); }
+  }
+
+  // ---- archive / restore ----
+  function ask({ title, message, path, note, okLabel, danger }) {
+    $("cf-title").textContent = title; $("cf-msg").textContent = message;
+    $("cf-path").textContent = path; $("cf-note").textContent = note;
+    const ok = $("cf-ok"); ok.textContent = okLabel; ok.className = danger ? "danger" : "primary";
+    const dlg = $("confirm");
+    return new Promise((resolve) => {
+      dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
+      dlg.returnValue = "cancel";
+      dlg.showModal();
+    });
+  }
+  let toastTimer;
+  function toast(msg, isErr) {
+    const t = $("toast"); t.textContent = msg; t.className = isErr ? "err" : "";
+    t.style.display = "block"; clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.style.display = "none"), isErr ? 6000 : 3000);
+  }
+  async function reloadLists() {
+    [files, archived] = await Promise.all([fetch("/api/files").then((r) => r.json()), fetch("/api/archived").then((r) => r.json())]);
+  }
+  async function toggleArchive() {
+    const restoring = isArchived(current);
+    const original = restoring ? current.slice(ARCH.length) : current;
+    const confirmed = await ask(restoring
+      ? { title: "Restore this file?", message: "It will be moved back to its original location:", path: original,
+          note: "If a file already exists there, nothing is moved.", okLabel: "Restore" }
+      : { title: "Archive this file?", message: `It will be moved out of the list into the ${CFG.archiveName} folder:`, path: current,
+          note: `Restore it any time from the Archived list in the sidebar. If this folder is under git, add ${CFG.archiveName}/ to .gitignore so archived files stay out of commits (git will show the file as deleted).`,
+          okLabel: "Archive", danger: true });
+    if (!confirmed) return;
+    const res = await fetch(restoring ? "/api/restore" : "/api/archive", {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "mdshelf" },
+      body: JSON.stringify({ path: current }),
+    }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok) { toast(data.error || "Couldn't reach the viewer server.", true); return; }
+    const was = current;
+    if (hls[was]) { hls[data.path] = hls[was]; delete hls[was]; saveHls(); }
+    if (cms[was]) { cms[data.path] = cms[was]; delete cms[was]; saveCms(); }
+    await reloadLists();
+    toast(restoring ? `Restored to ${data.path}` : `Archived to ${data.path}`);
+    if (restoring) location.hash = "#/" + encodeURI(data.path);
+    else {
+      // Land on the neighbour that took its place in the list, not an empty page.
+      const next = files[Math.max(0, Math.min(files.indexOf(was), files.length - 1))] || archived[0] || "";
+      const target = "#/" + encodeURI(next);
+      if (location.hash === target) show(); else location.hash = target;
+    }
+  }
+  $("archive-btn").onclick = toggleArchive;
+
+  async function show(keepScroll) {
+    // Hash is "#/path/file.md" optionally followed by "#~section" for cross-file anchors.
+    const [pathPart, section] = location.hash.replace(/^#\//, "").split("#~");
+    const next = decodeURIComponent(pathPart) || files[0] || "";
+    const same = next === current;
+    current = next;
+    renderList();
+    const doc = $("doc");
+    $("path").innerHTML = (isArchived(current) ? '<span class="badge">Archived</span>' : "") + esc(isArchived(current) ? current.slice(ARCH.length) : current);
+    $("archive-btn").textContent = isArchived(current) ? "Restore" : "Archive";
+    $("archive-btn").title = isArchived(current) ? "Move this file back to its original location" : "Move this file to the archive folder";
+    $("archive-btn").hidden = !current || CFG.readOnly;
+    const res = await fetch("/raw/" + encodeURI(current));
+    if (!res.ok) { doc.innerHTML = `<p class="empty">Couldn't open ${esc(current)}.</p>`; $("toc-list").innerHTML = ""; $("hl-list").innerHTML = ""; $("rail-in").innerHTML = ""; document.body.classList.remove("rail-on"); return; }
+    const y = scrollY;
+    composer = null; activeCm = null;
+    headings = []; seen.clear();
+    doc.innerHTML = marked.parse(await res.text(), { renderer });
+    for (const pre of doc.querySelectorAll("pre:not(.mermaid)")) {
+      pre.insertAdjacentHTML("afterbegin", '<button class="copy" type="button">Copy</button>');
+    }
+    document.title = current.slice(current.lastIndexOf("/") + 1) + " · " + CFG.title;
+    buildToc();
+    mermaid.initialize({ startOnLoad: false, theme: isDark() ? "dark" : "default" });
+    await mermaid.run({ nodes: doc.querySelectorAll(".mermaid") });
+    watchHeadings();
+    applyHighlights();
+    applyComments();
+    if (section) goto(decodeURIComponent(section));
+    else if (keepScroll === true && same) scrollTo(0, y);
+    else scrollTo(0, 0);
+  }
+
+  window.addEventListener("hashchange", () => show());
+  applyPrefs();
+  reloadLists().then(() => show());
+</script>
+</body>
+</html>

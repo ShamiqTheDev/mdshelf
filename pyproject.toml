@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mdshelf"
+dynamic = ["version"]
+description = "Browse a folder of Markdown files locally: sidebar, outline, highlights, margin comments, share and archive. No dependencies, works offline."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Shamiq The Dev" }]
+license = "MIT"
+license-files = ["LICENSE", "licenses/*"]
+keywords = ["markdown", "viewer", "docs", "mermaid", "local"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Documentation",
+  "Topic :: Text Processing :: Markup :: Markdown",
+]
+dependencies = []
+
+[project.scripts]
+mdshelf = "mdshelf.cli:main"
+
+[tool.hatch.version]
+path = "src/mdshelf/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mdshelf"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "licenses", "LICENSE", "README.md", "CHANGELOG.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
