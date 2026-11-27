@@ -21,7 +21,7 @@ package. Nothing is uploaded anywhere.
 ```bash
 pip install mdshelf        # or: pipx install mdshelf   /   uvx mdshelf
 mdshelf                    # browse the current folder
-mdshelf ~/projects/app/docs --port 9000
+mdshelf ~/path/to/project --port 9000
 ```
 
 Python 3.9 or newer.
