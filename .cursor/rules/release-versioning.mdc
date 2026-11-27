@@ -1,0 +1,12 @@
+---
+description: Release checklist — keep git tag, PyPI, and docs version in sync
+alwaysApply: true
+---
+
+# Release versioning
+
+When releasing mdshelf (or when the user says release, tag, publish, or bump version), follow the **Releasing** section in `CONTRIBUTING.md` and the summary in `AGENTS.md` / `CLAUDE.md`.
+
+Keep **git tag**, **PyPI**, and **docs** on the same version every time. Do not skip the tag, the PyPI upload, or the changelog/`__version__` bump.
+
+Canonical checklist: [CONTRIBUTING.md — Releasing](../../CONTRIBUTING.md#releasing)
