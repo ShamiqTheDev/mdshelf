@@ -423,6 +423,13 @@
     return path.toLowerCase().endsWith(".md") ? "#/" + path + url.hash.replace(/^#/, "#~") : href;
   }
 
+  // Resolve relative image paths against the current .md file; the page URL is always "/".
+  function assetHref(href) {
+    if (!href || /^([a-z]+:|\/\/)/i.test(href)) return href;
+    const url = new URL(href, "http://repo/" + current);
+    return "/file/" + encodeURI(decodeURIComponent(url.pathname.slice(1))) + url.search + url.hash;
+  }
+
   let headings = [];
   const seen = new Map();
   const renderer = new marked.Renderer();
@@ -432,6 +439,8 @@
       : `<pre><code>${esc(code)}</code></pre>`;
   const baseLink = renderer.link.bind(renderer);
   renderer.link = (href, title, text) => baseLink(viewerHref(href), title, text);
+  const baseImage = renderer.image.bind(renderer);
+  renderer.image = (href, title, text) => baseImage(assetHref(href), title, text);
   const baseTable = renderer.table.bind(renderer);
   renderer.table = (h, b) => `<div class="table-wrap">${baseTable(h, b)}</div>`;
   renderer.heading = (text, level, raw) => {

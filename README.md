@@ -1,35 +1,56 @@
 # mdshelf
 
-Browse the Markdown files in any folder, locally. Point it at a repo or a docs folder and read it
-like a small docs site, with the tools you want when you're reviewing, not just reading.
+[![PyPI version](https://img.shields.io/pypi/v/mdshelf.svg)](https://pypi.org/project/mdshelf/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://pypi.org/project/mdshelf/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![CI](https://github.com/ShamiqTheDev/mdshelf/actions/workflows/ci.yml/badge.svg)](https://github.com/ShamiqTheDev/mdshelf/actions/workflows/ci.yml)
 
-- Sidebar with filter and collapsible folders (collapse it fully, or drag its edge to resize)
-- Page width you control: S / M / L / Full, or a slider
-- "On this page" outline that follows your reading position
-- Mermaid diagrams, tables, task lists, code blocks with a copy button
-- Light, dark or automatic theme; adjustable text size
-- **Highlights** in four colours, listed in the outline panel
-- **Comments** shown in the right margin, level with the text they refer to
-- **Share** selected text to WhatsApp, Teams, Email, or copy it as a Slack or Markdown quote
-- **Archive / restore** a doc with confirmation (moves it into an `archived/` folder and back)
+View your AI planning docs and project docs as one browsable shelf. One command, nothing uploaded.
 
-Python standard library only. Works offline: the Markdown renderer, Mermaid and fonts ship inside the
-package. Nothing is uploaded anywhere.
+![mdshelf UI overview (dark)](docs/images/ui-overview-dark.png)
 
-## Install and run
+<!-- TODO: replace or accompany with a short demo GIF of browsing, filtering, and opening a doc -->
+
+## Why mdshelf
+
+Planning and project context increasingly live in the repo itself: `CLAUDE.md`, `AGENTS.md`, plans, ADRs, specs, and scattered `docs/` markdown. Editors can open one file; there is still no easy way to read that material as one project shelf.
+
+- **VS Code Markdown preview** is for the file you have open, not the whole tree as a docs site.
+- **Obsidian** is a vault app with its own workspace and setup.
+- **GitHub rendering** needs a remote and a browser tab per file; it is not a local review surface.
+
+mdshelf is local, zero setup beyond install, and treats a folder of `.md` files as a small docs site.
+
+## Install
 
 ```bash
-pip install mdshelf        # or: pipx install mdshelf   /   uvx mdshelf
-mdshelf                    # browse the current folder
-mdshelf ~/path/to/project --port 9000
+pip install mdshelf
 ```
 
-Python 3.9 or newer.
+System-wide (isolated CLI):
+
+```bash
+pipx install mdshelf
+```
+
+Run without installing:
+
+```bash
+uvx mdshelf
+```
+
+Then:
+
+```bash
+mdshelf .
+```
+
+Opens http://127.0.0.1:8780/ (binds to localhost only). Python 3.9 or newer.
 
 | Option | Meaning |
 |---|---|
 | `FOLDER` | folder to browse (default: current directory) |
-| `-p, --port` | port on 127.0.0.1 (default 8780) |
+| `-p, --port` | port on `127.0.0.1` (default `8780`) |
 | `--no-open` | don't open a browser tab |
 | `--title` | name in the sidebar (default: the folder's name) |
 | `--archive-dir` | where Archive moves files, relative to `FOLDER` (default `archived`) |
@@ -37,6 +58,36 @@ Python 3.9 or newer.
 | `--read-only` | disable Archive/Restore so the server never changes a file |
 
 `.git`, `node_modules`, `.venv`, `dist`, `build`, `vendor` and cache folders are always skipped.
+
+## Features
+
+- Sidebar of `.md` files with filter and collapsible folders (collapse fully, or drag the edge to resize)
+- "On this page" outline that follows reading position
+- Mermaid diagrams, tables, task lists, and code blocks with a copy button
+- Highlights in four colours, listed in the outline panel
+- Comments in the right margin, level with the text they refer to
+- Share selected text (WhatsApp, Teams, Email) or copy as Slack / Markdown quote
+- Light, dark, or automatic theme; adjustable text size and page width
+- Archive / restore a doc with confirmation (moves it into an `archived/` folder and back)
+- Only `.md` files under the folder you pass are listed; those docs plus common image types they link to are served on `127.0.0.1`
+
+Python standard library only. The Markdown renderer, Mermaid and fonts ship inside the package so it works offline. Nothing is uploaded anywhere.
+
+## Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| `/` | Focus the sidebar filter (opens the sidebar if it was collapsed) |
+| `[` | Toggle the sidebar |
+| `]` | Toggle the outline |
+
+## Who it's for
+
+Anyone reviewing AI planning docs and project markdown in a repo without standing up a docs site.
+
+Package: [https://pypi.org/project/mdshelf/](https://pypi.org/project/mdshelf/)
+
+Cursor `.mdc` rule files are not listed unless they are saved as `.md`.
 
 ## Where your notes live
 
@@ -55,8 +106,9 @@ archived files out of commits (git will show them as deleted). Use `--read-only`
 ## Security model
 
 - Binds to `127.0.0.1` only. There is no option to listen on other interfaces.
-- Serves only `.md` files under the folder you pass, plus its bundled assets. Paths that escape the
-  folder, or point into skipped folders, are refused.
+- Serves `.md` files under the folder you pass, common image types linked from them (png, gif, jpg,
+  webp, svg, …), plus its bundled assets. Paths that escape the folder, or point into skipped
+  folders, are refused.
 - The only write is Archive/Restore. It accepts requests only from its own page: the `Host` and `Origin`
   headers must be local and a custom header must be present, which blocks DNS-rebinding and cross-site
   requests.
@@ -66,13 +118,7 @@ archived files out of commits (git will show them as deleted). Use `--read-only`
 
 ## Develop
 
-```bash
-git clone https://github.com/ShamiqTheDev/mdshelf && cd mdshelf
-python -m venv .venv && . .venv/bin/activate
-pip install -e .
-python -m unittest discover -s tests -v
-mdshelf tests --no-open      # or any folder
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests, and how to open issues or pull requests.
 
 The viewer is one HTML file, `src/mdshelf/static/index.html`, with no build step. Bundled third-party
 files and licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

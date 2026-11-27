@@ -1,8 +1,9 @@
 """Local Markdown browser: point it at a folder and read every .md file in it.
 
 Standard library only, and works offline (marked, mermaid and two fonts ship inside the package).
-Binds to 127.0.0.1 and serves nothing but .md files under the folder plus the bundled assets.
-The only write it allows is moving a .md file to or from the archive folder (see --read-only).
+Binds to 127.0.0.1 and serves .md files under the folder, common image types linked from those
+docs, plus the bundled assets. The only write it allows is moving a .md file to or from the
+archive folder (see --read-only).
 """
 
 from __future__ import annotations
@@ -18,6 +19,17 @@ from urllib.parse import unquote, urlparse
 STATIC = Path(__file__).with_name("static")
 VENDOR = STATIC / "vendor"
 VENDOR_TYPES = {".js": "text/javascript", ".woff2": "font/woff2"}
+# Images referenced from Markdown (relative paths rewritten to /file/… in the viewer).
+ASSET_TYPES = {
+    ".png": "image/png",
+    ".gif": "image/gif",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+    ".bmp": "image/bmp",
+}
 DEFAULT_EXCLUDES = frozenset(
     {
         ".git",
@@ -90,10 +102,10 @@ def list_archived(cfg: Config) -> list[str]:
     return sorted(p.relative_to(cfg.root).as_posix() for p in cfg.archive.rglob("*.md"))
 
 
-def resolve_markdown(cfg: Config, rel: str) -> Path | None:
-    """Map a request path to a .md file under the root (or the archive), else None."""
+def _resolve_under_root(cfg: Config, rel: str, suffixes: frozenset[str]) -> Path | None:
+    """Map a request path to a file under the root with an allowed suffix, else None."""
     path = (cfg.root / rel).resolve()
-    if path.suffix.lower() != ".md" or not path.is_file() or not path.is_relative_to(cfg.root):
+    if path.suffix.lower() not in suffixes or not path.is_file() or not path.is_relative_to(cfg.root):
         return None
     dirs = path.relative_to(cfg.root).parts[:-1]
     if dirs[:1] == (cfg.archive_name,):
@@ -101,6 +113,16 @@ def resolve_markdown(cfg: Config, rel: str) -> Path | None:
     if cfg.exclude.intersection(dirs):
         return None
     return path
+
+
+def resolve_markdown(cfg: Config, rel: str) -> Path | None:
+    """Map a request path to a .md file under the root (or the archive), else None."""
+    return _resolve_under_root(cfg, rel, frozenset({".md"}))
+
+
+def resolve_asset(cfg: Config, rel: str) -> Path | None:
+    """Map a request path to an image under the root (or the archive), else None."""
+    return _resolve_under_root(cfg, rel, frozenset(ASSET_TYPES))
 
 
 def move_doc(cfg: Config, rel: str, archive: bool) -> str:
@@ -154,6 +176,10 @@ class Handler(BaseHTTPRequestHandler):
             path := resolve_markdown(self.cfg, route.removeprefix("/raw/"))
         ):
             self._send(path.read_bytes(), "text/markdown; charset=utf-8")
+        elif route.startswith("/file/") and (
+            path := resolve_asset(self.cfg, route.removeprefix("/file/"))
+        ):
+            self._send(path.read_bytes(), ASSET_TYPES[path.suffix.lower()], cache="max-age=60")
         elif (
             route.startswith("/vendor/")
             and (name := route.removeprefix("/vendor/")) in vendor_files()

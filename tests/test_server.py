@@ -19,6 +19,9 @@ class ServerTest(unittest.TestCase):
         (self.root / "node_modules").mkdir()
         (self.root / "node_modules" / "skip.md").write_text("skip")
         (self.root / "secret.txt").write_text("nope")
+        (self.root / "docs" / "pic.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        (self.root / "docs" / "anim.gif").write_bytes(b"GIF89a")
+        (self.root / "node_modules" / "pkg.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         self.start(Config(root=self.root))
 
     def start(self, cfg):
@@ -61,8 +64,19 @@ class ServerTest(unittest.TestCase):
     def test_raw_serves_markdown_only(self):
         self.assertEqual(self.req("/raw/docs/a.md")[0], 200)
         self.assertEqual(self.req("/raw/secret.txt")[0], 404)
+        self.assertEqual(self.req("/raw/docs/pic.png")[0], 404)
         self.assertEqual(self.req("/raw/node_modules/skip.md")[0], 404)
         self.assertEqual(self.req("/raw/../../etc/passwd")[0], 404)
+
+    def test_file_serves_images_only(self):
+        status, body = self.req("/file/docs/pic.png")
+        self.assertEqual(status, 200)
+        self.assertEqual(body[:4], b"\x89PNG")
+        self.assertEqual(self.req("/file/docs/anim.gif")[0], 200)
+        self.assertEqual(self.req("/file/docs/a.md")[0], 404)
+        self.assertEqual(self.req("/file/secret.txt")[0], 404)
+        self.assertEqual(self.req("/file/node_modules/pkg.png")[0], 404)
+        self.assertEqual(self.req("/file/../../etc/passwd")[0], 404)
 
     def test_archive_and_restore_round_trip(self):
         status, data = self.post("archive", "docs/a.md")
